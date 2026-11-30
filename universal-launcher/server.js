@@ -2,11 +2,32 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'public'),port=Number(process.env.PORT||8080);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.svg':'image/svg+xml'};
-const server=http.createServer((req,res)=>{
+const send=(res,status,data)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(data));};
+async function streamStatus(){return {provider:process.env.STREAM_PROVIDER||null,configured:!!(process.env.STREAM_SESSION_API_URL&&process.env.STREAM_SESSION_API_TOKEN&&process.env.PIXEL_STREAMING_PLAYER_URL),playerConfigured:!!process.env.PIXEL_STREAMING_PLAYER_URL,sessionApiConfigured:!!(process.env.STREAM_SESSION_API_URL&&process.env.STREAM_SESSION_API_TOKEN),engine:'Unreal Engine 5.5 Pixel Streaming 2',note:'Railway hosts launcher/API only; GPU rendering runs on a separate GPU host.'};}
+async function createStreamSession(body){
+ const status=await streamStatus();
+ if(!status.configured) return {error:'CLOUD_STREAM_NOT_CONFIGURED',message:'A GPU streaming host, session API URL/token, player URL and packaged Unreal build must be configured before a cloud session can start.',status};
+ const response=await fetch(process.env.STREAM_SESSION_API_URL,{method:'POST',headers:{'content-type':'application/json','authorization:'Bearer '+process.env.STREAM_SESSION_API_TOKEN},body:JSON.stringify({game:'tokyo-empire-of-sakura',engine:'ue5.5-pixel-streaming-2',quality:body.quality||'balanced',controller:'gamepad',client:body.client||'browser'})});
+ if(!response.ok) throw new Error('GPU provider session API returned HTTP '+response.status);
+ const session=await response.json();
+ const playerUrl=session.playerUrl||session.player_url||process.env.PIXEL_STREAMING_PLAYER_URL;
+ if(!playerUrl) throw new Error('GPU provider response did not include playerUrl and PIXEL_STREAMING_PLAYER_URL is unset');
+ const parsed=new URL(playerUrl);
+ if(parsed.protocol!=='https:'&&parsed.hostname!=='localhost') throw new Error('Player URL must use HTTPS');
+ return {sessionId:session.sessionId||session.id||null,playerUrl,expiresAt:session.expiresAt||null,provider:status.provider||'custom-gpu-provider'};
+}
+const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
- if(url.pathname==='/health'||url.pathname==='/api/health'){res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});return res.end(JSON.stringify({status:'ok',service:'sakura-universal-launcher',version:'1.0.0',launcher:'ready',gameRuntime:'browser-demo',unrealCloudStreaming:'not-configured',gpuCompatibility:'adaptive-profile-not-driver'}));}
- if(url.pathname==='/api/capabilities'){res.writeHead(200,{'content-type':'application/json','access-control-allow-origin':'*'});return res.end(JSON.stringify({platforms:['ChromeOS','Windows','macOS','Linux','Android'],controller:'W3C Gamepad API',graphicsProfiles:['compatibility','balanced','high','ultra'],cloudStreaming:{configured:false,reason:'A GPU streaming provider and packaged Unreal build must be connected.'},sameContent:true,identicalPerformance:false}));}
- let pathname;try{pathname=decodeURIComponent(url.pathname==='/ ' ? '/index.html':url.pathname);}catch{res.writeHead(400);return res.end('Bad request');}
+ if(req.method==='GET'&&(url.pathname==='/health'||url.pathname==='/api/health'))return send(res,200,{status:'ok',service:'sakura-universal-launcher',version:'1.1.0',launcher:'ready',streaming:await streamStatus(),gamePackage:'not-built'});
+ if(req.method==='GET'&&url.pathname==='/api/capabilities')return send(res,200,{platforms:['ChromeOS','Windows','macOS','Linux','Android'],controller:'W3C Gamepad API / Unreal Pixel Streaming frontend',graphicsProfiles:['compatibility','balanced','high','ultra'],cloudStreaming:await streamStatus(),sameContent:true,identicalPerformance:false});
+ if(req.method==='GET'&&url.pathname==='/api/stream/status')return send(res,200,await streamStatus());
+ if(req.method==='POST'&&url.pathname==='/api/stream/session'){
+  let body='';req.on('data',c=>{body+=c;if(body.length>16384)req.destroy();});
+  req.on('end',async()=>{try{const input=body?JSON.parse(body):{};const session=await createStreamSession(input);if(session.error)return send(res,503,session);return send(res,201,session);}catch(e){return send(res,502,{error:'STREAM_PROVIDER_ERROR',message:e.message});}});
+  return;
+ }
+ if(req.method==='POST'&&url.pathname==='/api/stream/session/end')return send(res,501,{error:'SESSION_TERMINATION_NOT_CONFIGURED',message:'Configure a provider-specific termination endpoint before ending remote GPU sessions.'});
+ let pathname;try{pathname=decodeURIComponent(url.pathname==='/ '?'/index.html':url.pathname);}catch{return send(res,400,{error:'BAD_REQUEST'});}
  if(pathname==='/')pathname='/index.html';
  const file=path.resolve(root,'.'+pathname);
  if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end('Forbidden');}
