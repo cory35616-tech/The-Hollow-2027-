@@ -40,8 +40,19 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, service: "the-hollow-seele-bridge", configured: Boolean(API_KEY) });
     }
 
+    if (req.method === "GET" && url.pathname === "/api/seele/status") {
+      const result = await seele("/generation_models");
+      if (!result.data?.ok) return send(res, result.status, { ok: false, configured: Boolean(API_KEY), authenticated: false, error: result.data?.error || "Seele API check failed" });
+      const models = result.data.data?.generation_models || [];
+      return send(res, 200, { ok: true, configured: true, authenticated: true, modelCount: models.length,
+        worldAnd3dModels: models.filter(m => (m.tags || []).some(tag => tag === "world" || tag === "3d")).map(m => ({ id: m.id, label: m.label, required_plan_tier: m.required_plan_tier })),
+        unrealEngine: "supported by jobs API; subscription required", gpuHosting: "not provided by Seele API; connect a dedicated GPU host separately" });
+    }
+
     if (req.method === "POST" && url.pathname === "/api/seele/jobs") {
       const body = await readJson(req);
+      if (body.confirmKoinUse !== true) return send(res, 400, { ok: false, error: { code: "KOIN_CONFIRMATION_REQUIRED", message: "Explicit Koin-use confirmation is required before starting a generation job." } });
+      if (body.engine !== "unreal") return send(res, 400, { ok: false, error: "engine must be unreal for this integration" });
       if (typeof body.prompt !== "string" || !body.prompt.trim()) {
         return send(res, 400, { ok: false, error: "prompt is required" });
       }
