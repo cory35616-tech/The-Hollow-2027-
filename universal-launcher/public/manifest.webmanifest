@@ -1,0 +1,9 @@
+{
+  "name": "Tokyo: Empire of Sakura",
+  "short_name": "Sakura",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#100b18",
+  "theme_color": "#100b18",
+  "description": "Universal game launcher"
+}
