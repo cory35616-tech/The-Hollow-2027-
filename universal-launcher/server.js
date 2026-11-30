@@ -28,7 +28,7 @@ const server=http.createServer(async(req,res)=>{
  }
  if(req.method==='POST'&&url.pathname==='/api/stream/session/end')return send(res,501,{error:'SESSION_TERMINATION_NOT_CONFIGURED',message:'Configure a provider-specific termination endpoint before ending remote GPU sessions.'});
  let pathname;try{pathname=decodeURIComponent(url.pathname==='/ '?'/index.html':url.pathname);}catch{return send(res,400,{error:'BAD_REQUEST'});}
- if(pathname==='/')pathname='/index.html';
+ if(pathname==='/')pathname='/index.html';\n if(pathname==='/play')pathname='/play.html';
  const file=path.resolve(root,'.'+pathname);
  if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end('Forbidden');}
  fs.stat(file,(err,stat)=>{if(err||!stat.isFile()){res.writeHead(404);return res.end('Not found');}
