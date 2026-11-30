@@ -50,6 +50,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && url.pathname === "/api/seele/jobs") {
+      const jobToken = process.env.SEELE_JOB_ACCESS_TOKEN;
+      if (!jobToken || req.headers.authorization !== `Bearer ${jobToken}`) {
+        return send(res, 403, { ok: false, error: { code: "JOB_SUBMISSION_LOCKED", message: "Paid Seele job submission is locked until an authorized operator token is configured." } });
+      }
       const body = await readJson(req);
       if (body.confirmKoinUse !== true) return send(res, 400, { ok: false, error: { code: "KOIN_CONFIRMATION_REQUIRED", message: "Explicit Koin-use confirmation is required before starting a generation job." } });
       if (body.engine !== "unreal") return send(res, 400, { ok: false, error: "engine must be unreal for this integration" });
