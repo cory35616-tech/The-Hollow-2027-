@@ -1,0 +1,1 @@
+const base='https://sakura-universal-launcher-production.up.railway.app';document.querySelector('#open').onclick=()=>chrome.tabs.create({url:base});document.querySelector('#pad').onclick=()=>{document.querySelector('#status').textContent='Connect controller on the launcher page; browser Gamepad API will detect it.'};
