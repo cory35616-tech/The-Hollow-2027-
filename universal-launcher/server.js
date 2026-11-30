@@ -19,11 +19,11 @@ async function seeleStatus(){
   return {configured:true,authenticated:true,engine:'unreal',modelCatalogAvailable:true,availableModelCount:r.body.modelCount,worldAnd3dModels:r.body.worldAnd3dModels||[],unrealEngine:r.body.unrealEngine,gpuHosting:r.body.gpuHosting,message:'Seele API key authenticated through the dedicated Railway bridge.'};
  }catch(e){return {configured:!!process.env.SEELE_BRIDGE_URL,authenticated:false,engine:'unreal',message:'Could not reach Seele bridge: '+e.message};}
 }
-async function createSeeleJob(input){
+async function createSeeleJob(input,authorization){
  if(input.confirmKoinUse!==true)return {httpStatus:400,body:{ok:false,error:{code:'KOIN_CONFIRMATION_REQUIRED',message:'Confirm that you want to submit a Seele generation job; the provider may consume Koins.'}}};
  const prompt=typeof input.prompt==='string'?input.prompt.trim():'';
  if(prompt.length<20||prompt.length>100000)return {httpStatus:400,body:{ok:false,error:{code:'INVALID_PROMPT',message:'Prompt must be between 20 and 100000 characters.'}}};
- return await seeleBridge('/api/seele/jobs',{method:'POST',body:JSON.stringify({prompt,model:input.model||'Seele02-flash',engine:'unreal',confirmKoinUse:true,...(Array.isArray(input.file_ids)?{file_ids:input.file_ids}:{})})});
+ return await seeleBridge('/api/seele/jobs',{method:'POST',headers:authorization?{authorization}: {},body:JSON.stringify({prompt,model:input.model||'Seele02-flash',engine:'unreal',confirmKoinUse:true,...(Array.isArray(input.file_ids)?{file_ids:input.file_ids}:{})})});
 }
 async function createStreamSession(body){
  const status=await streamStatus();
@@ -45,7 +45,7 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&url.pathname==='/api/seele/status')return send(res,200,await seeleStatus());
  if(req.method==='POST'&&url.pathname==='/api/seele/jobs'){
   let body='';req.on('data',c=>{body+=c;if(body.length>120000)req.destroy();});
-  req.on('end',async()=>{try{const result=await createSeeleJob(body?JSON.parse(body):{});return send(res,result.httpStatus,result.body);}catch(e){return send(res,502,{ok:false,error:{code:'SEELE_UPSTREAM_ERROR',message:e.message}});}});
+  req.on('end',async()=>{try{const result=await createSeeleJob(body?JSON.parse(body):{},req.headers.authorization);return send(res,result.httpStatus,result.body);}catch(e){return send(res,502,{ok:false,error:{code:'SEELE_UPSTREAM_ERROR',message:e.message}});}});
   return;
  }
  if(req.method==='GET'&&url.pathname.startsWith('/api/seele/jobs/')){
