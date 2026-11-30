@@ -7,7 +7,7 @@ async function streamStatus(){return {provider:process.env.STREAM_PROVIDER||null
 async function createStreamSession(body){
  const status=await streamStatus();
  if(!status.configured) return {error:'CLOUD_STREAM_NOT_CONFIGURED',message:'A GPU streaming host, session API URL/token, player URL and packaged Unreal build must be configured before a cloud session can start.',status};
- const response=await fetch(process.env.STREAM_SESSION_API_URL,{method:'POST',headers:{'content-type':'application/json','authorization:'Bearer '+process.env.STREAM_SESSION_API_TOKEN},body:JSON.stringify({game:'tokyo-empire-of-sakura',engine:'ue5.5-pixel-streaming-2',quality:body.quality||'balanced',controller:'gamepad',client:body.client||'browser'})});
+ const response=await fetch(process.env.STREAM_SESSION_API_URL,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+process.env.STREAM_SESSION_API_TOKEN},body:JSON.stringify({game:'tokyo-empire-of-sakura',engine:'ue5.5-pixel-streaming-2',quality:body.quality||'balanced',controller:'gamepad',client:body.client||'browser'})});
  if(!response.ok) throw new Error('GPU provider session API returned HTTP '+response.status);
  const session=await response.json();
  const playerUrl=session.playerUrl||session.player_url||process.env.PIXEL_STREAMING_PLAYER_URL;
