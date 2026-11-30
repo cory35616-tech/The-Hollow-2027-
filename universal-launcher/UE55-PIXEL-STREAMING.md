@@ -14,7 +14,9 @@ Run PowerShell from repository root:
 The script validates Content and engine build tools, invokes RunUAT BuildCookRun, and writes a launch helper. It does not install Unreal Engine or create missing art assets.
 
 ## GPU provider / Railway boundary
-Railway hosts the launcher and session broker only. It is not a GPU rendering host. The launcher expects these Railway variables on service `sakura-universal-launcher`:
+**Selected GPU-host candidate: RunPod Pods.** RunPod offers dedicated GPU Pods with custom container images and exposed HTTP/TCP ports. A RunPod Pod can host the packaged Linux Unreal game plus the matching UE5.5 Pixel Streaming infrastructure; the exposed player/signalling page can then be returned by the session allocator. See https://docs.runpod.io/pods/overview and https://docs.runpod.io/runpodctl/reference/runpodctl-remove-pods for Pod configuration and exposed-port URL conventions. The RunPod API key must be stored in the provider-side allocator, never in browser code or GitHub.
+
+Railway hosts the launcher and session broker only. It is not a GPU rendering host. The repository currently contains no RunPod API key, RunPod template ID, custom GPU container image, or deployed allocator, so RunPod has been selected as the integration target but is **not provisioned or connected yet**. Creating Pods incurs usage charges; do not create one until the account, GPU type, region, image and spending limit are approved. The launcher expects these Railway variables on service `sakura-universal-launcher`:
 - `STREAM_PROVIDER` (for example `aws-ec2-pixel-streaming`)
 - `STREAM_SESSION_API_URL` (your authenticated session broker / allocator endpoint)
 - `STREAM_SESSION_API_TOKEN` (secret; set in Railway dashboard, never commit)
