@@ -5,7 +5,7 @@
   "description": "Cross-platform browser launcher and adaptive graphics gateway for Tokyo Empire of Sakura",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test server.test.js"
   },
   "engines": {
     "node": ">=20"
