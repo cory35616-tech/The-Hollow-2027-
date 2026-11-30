@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Sakura Universal Launcher",
+  "version": "1.0.0",
+  "description": "Open Tokyo: Empire of Sakura and inspect controller status.",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.up.railway.app/*"
+  ]
+}
