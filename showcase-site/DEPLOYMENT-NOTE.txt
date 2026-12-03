@@ -1,0 +1,1 @@
+Railway redeploy trigger. Website runs with nginx -g 'daemon off;' from this directory. Health check: /
